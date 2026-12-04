@@ -4,7 +4,10 @@
  * scripts/node_parity.mjs — Parity verification gate using the browser wasm glue.
  *
  * Runs corpus test cases through tltk_web wasm under Node.js and compares
- * output against golden outputs byte-exact, matching the verifier output format.
+ * output against golden outputs byte-exact, matching the verifier output
+ * format. Golden rows declaring "compare": "json-f64-1e-4" are graded with
+ * that documented tolerance instead (structural JSON compare, 1e-4 absolute
+ * on numeric leaves); rows without the field stay byte-exact.
  */
 
 import fs from 'node:fs';
@@ -158,7 +161,43 @@ for (const g of goldenCases) {
   goldenMap.set(key, {
     expected: g.expected != null ? g.expected : '',
     ok: g.ok !== false,
+    compare: g.compare || '',
   });
+}
+
+// Tolerant grading for golden rows declaring "compare": "json-f64-1e-4"
+// (e.g. latte_nbest, whose ONNX-derived probabilities are not bit-reproducible
+// across runtimes). Both sides are parsed as JSON and compared structurally:
+// same type at every node; null, booleans and strings exact; numbers within
+// 1e-4 absolute; arrays same length, element-wise; objects same key set,
+// per-key. Rows without the field keep the byte-exact string compare.
+function jsonF64Within1e4(a, b) {
+  if (typeof a !== typeof b) return false;
+  if (a === null || b === null) return a === b;
+  if (typeof a === 'number') return Math.abs(a - b) <= 1e-4;
+  if (typeof a === 'boolean' || typeof a === 'string') return a === b;
+  if (Array.isArray(a)) {
+    if (!Array.isArray(b) || a.length !== b.length) return false;
+    return a.every((v, i) => jsonF64Within1e4(v, b[i]));
+  }
+  if (typeof a === 'object') {
+    if (Array.isArray(b)) return false;
+    const ak = Object.keys(a);
+    const bk = Object.keys(b);
+    if (ak.length !== bk.length) return false;
+    return ak.every((k) =>
+      Object.prototype.hasOwnProperty.call(b, k) && jsonF64Within1e4(a[k], b[k]),
+    );
+  }
+  return false;
+}
+
+function tryParseJson(s) {
+  try {
+    return { value: JSON.parse(s) };
+  } catch (err) {
+    return { error: err.message || String(err) };
+  }
 }
 
 // 4. Run verification
@@ -194,13 +233,39 @@ for (const c of corpusCases) {
 
   try {
     const got = tltk.process(c.function, c.text, cutoff);
-    if (got === g.expected) {
+    let match;
+    let unsupportedMode = null;
+    if (g.compare === 'json-f64-1e-4') {
+      // Tolerant grading per the golden row's documented compare mode; an
+      // unparseable side is a mismatch.
+      const exp = tryParseJson(g.expected);
+      const act = tryParseJson(got);
+      match =
+        exp.error === undefined &&
+        act.error === undefined &&
+        jsonF64Within1e4(exp.value, act.value);
+    } else if (g.compare === '') {
+      match = got === g.expected;
+    } else {
+      // Fail closed: an unknown compare mode must never fall back to the
+      // strict compare (which could pass rows whose documented grading is
+      // not implemented here).
+      unsupportedMode = g.compare;
+      match = false;
+    }
+    if (match) {
       pass += 1;
     } else {
       fail += 1;
-      console.log(`MISMATCH(function=${c.function} text=${JSON.stringify(c.text)}):`);
-      console.log(`  expected: ${JSON.stringify(g.expected)}`);
-      console.log(`  got     : ${JSON.stringify(got)}`);
+      if (unsupportedMode !== null) {
+        console.log(
+          `MISMATCH(function=${c.function} text=${JSON.stringify(c.text)}): unsupported golden compare mode ${JSON.stringify(unsupportedMode)} — extend node_parity.mjs or fix the golden`,
+        );
+      } else {
+        console.log(`MISMATCH(function=${c.function} text=${JSON.stringify(c.text)}):`);
+        console.log(`  expected: ${JSON.stringify(g.expected)}`);
+        console.log(`  got     : ${JSON.stringify(got)}`);
+      }
     }
   } catch (err) {
     fail += 1;

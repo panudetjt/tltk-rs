@@ -224,10 +224,18 @@ This project reimplements the inference pipelines in Rust for the
 [stichula.org](https://app.stichula.org/py/tltk/) API surface; model artifacts
 remain © their original authors.
 
+OpenThai 2.0 LATTE-WordSeg-Lite by iApp Technology and the OpenThai team
+([model card](https://huggingface.co/iapp/OpenThai2.0-LATTE-WordSeg-Lite));
+the `latte_*` functions reimplement its inference in Rust, and the model
+artifacts remain under their upstream terms (model and dictionary
+CC BY-SA 4.0, code Apache-2.0).
+
 ## License
 
 Code: MIT (see [LICENSE](LICENSE)). This project derives from and redistributes
-converted artifacts of TLTK 1.11 (BSD-3-Clause) and a Thai font atlas — see
+converted artifacts of TLTK 1.11 (BSD-3-Clause), the OpenThai 2.0
+LATTE-WordSeg-Lite model artifacts (model and dictionary CC BY-SA 4.0, code
+Apache-2.0), and a Thai font atlas — see
 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for the notices that travel
 with distributions.
 
