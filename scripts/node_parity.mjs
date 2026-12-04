@@ -101,6 +101,20 @@ for (const name of tier1Names) {
 
 const tltk = new Tltk(tier1Names, tier1Datas);
 
+// Session state is request-local: prior requests must not change segmentation.
+const sessionPre = 'สถานะแพลตฟอร์ม';
+const sessionProbe = 'สามแพลตฟอร์มสามทาง';
+const expectedProbe = 'สา|มแพลตฟอร์ม|สาม|ทาง|<s/>';
+const afterPreProbe = tltk.process('word_segment', sessionPre, '');
+const afterProbe = tltk.process('word_segment', sessionProbe, '');
+const coldProbe = new Tltk(tier1Names, tier1Datas).process('word_segment', sessionProbe, '');
+if (afterProbe !== expectedProbe || coldProbe !== expectedProbe || afterProbe !== coldProbe) {
+  console.error('SESSION ISOLATION MISMATCH:');
+  console.error(`  after prior request: ${JSON.stringify(afterProbe)}`);
+  console.error(`  fresh instance    : ${JSON.stringify(coldProbe)}`);
+  process.exit(1);
+}
+
 // Tier-2 attachments (edu, w2v)
 const tier2Names = ['edu.bin.gz', 'w2v.bin.gz'];
 const tier2Available = [];
