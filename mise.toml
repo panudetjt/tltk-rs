@@ -55,7 +55,9 @@ run = "bash scripts/wasm_parity.sh"
 description = "parity through the shipped browser wasm, both flavors"
 run = """
 node scripts/node_parity.mjs --wasm-dir web/wasm/scalar --corpus corpus/corpus.jsonl --golden golden/stichula.jsonl --expect-fails 3 && \
-node scripts/node_parity.mjs --wasm-dir web/wasm/simd --corpus corpus/corpus.jsonl --golden golden/stichula.jsonl --expect-fails 3
+node scripts/node_parity.mjs --wasm-dir web/wasm/simd --corpus corpus/corpus.jsonl --golden golden/stichula.jsonl --expect-fails 3 && \
+node scripts/node_parity.mjs --wasm-dir web/wasm/scalar --corpus corpus/corpus_fn_latte.jsonl --golden golden/local_python_fn_latte.jsonl --expect-fails 0 && \
+node scripts/node_parity.mjs --wasm-dir web/wasm/simd --corpus corpus/corpus_fn_latte.jsonl --golden golden/local_python_fn_latte.jsonl --expect-fails 0
 """
 
 [tasks.web-e2e]
