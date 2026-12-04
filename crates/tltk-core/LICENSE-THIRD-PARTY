@@ -103,7 +103,7 @@ ShareAlike reaches for derived artifacts. Whether the converted blobs above
 (`latte_charclass.bin.gz`, `latte_lex.bin.gz`, `latte_weights.bin.gz`) and
 the Rust reimplementation in `latte.rs` must themselves carry a ShareAlike
 licence is unresolved. Resolve with upstream or by the owner before
-commercial reliance, exactly as with the GPL paragraph above. This notice
+commercial reliance, exactly as with the GPL paragraph below. This notice
 records the open question only; it makes no legal conclusion and changes
 nothing about this project's own MIT licence.
 
