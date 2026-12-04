@@ -2,7 +2,9 @@
 
 This project derives from, converts, and redistributes material from the
 **TLTK** (Thai Language Toolkit) Python package, version 1.10, ports the
-**MaltParser** 1.9.2 engine, and uses a third-party font for label rendering.
+**MaltParser** 1.9.2 engine, reimplements the **OpenThai 2.0
+LATTE-WordSeg-Lite** 1.17M-parameter segmenter, and uses a third-party font
+for label rendering.
 This file carries the notices that must travel with distributions of this
 project. This project is independent and is not affiliated with, endorsed by,
 or sponsored by any of the parties below.
@@ -60,6 +62,50 @@ Redistribution and use in source and binary forms, with or without modification,
 2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
 3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+## OpenThai 2.0 LATTE-WordSeg-Lite — model CC BY-SA 4.0, code Apache-2.0
+
+The `latte_*` wire functions (`latte_segment`, `latte_segment_opts`,
+`latte_nbest`) in `crates/tltk-core` are a pure-Rust reimplementation of the
+inference forward pass of **OpenThai 2.0 LATTE-WordSeg-Lite v0.1.2** by
+iApp Technology (`crates/tltk-core/src/latte.rs`); no upstream files are
+redistributed verbatim — the committed artifacts are converted formats, as
+mapped below.
+
+The committed model artifacts under `crates/tltk-core/data/` —
+`latte_charclass.bin.gz`, `latte_lex.bin.gz`, `latte_weights.bin.gz` —
+derive from the upstream wheel
+`openthai2_0_latte_wordseg_lite-0.1.2-py3-none-any.whl` (sha256
+`39d4162470d2acfb1f375e42847f920d49ee368b656cfe04cef42953731aa926`), its
+`model.int8.onnx` (sha256
+`2f8d349528b3d8342f5cb9150a4e07e774f07e40e892367dbe18bd41ea1d29f3`,
+byte-identical to the copy inside the wheel), and the wheel's
+`assets/charclass.npz` (sha256
+`078ea02fd7db27f56c5cf4bb785087785ab4929d4473f1fbd5ddfbc6ec8b41d6`) and
+`assets/lexicon.txt.gz` (sha256
+`dc611971a797e105620ac2791311e8d9c1c5f0c2944527786a712ed5e2571d5a`), cited
+so a future re-port knows exactly which upstream artifacts the terms refer
+to. All three blobs are converted formats: `latte_charclass.bin.gz` is
+`charclass.npz` converted into a gzipped raw lookup table,
+`latte_lex.bin.gz` re-derives compact lexicon lookup structures from
+`assets/lexicon.txt.gz`, and `latte_weights.bin.gz` re-serializes the
+model's weights for `include_bytes!` embedding.
+
+The upstream model card states the terms verbatim: "Model and dictionary:
+CC BY-SA 4.0. Code: Apache-2.0." Attribution: OpenThai 2.0
+LATTE-WordSeg-Lite by iApp Technology and the OpenThai team —
+https://huggingface.co/iapp/OpenThai2.0-LATTE-WordSeg-Lite — with the
+CC BY-SA 4.0 legal code at https://creativecommons.org/licenses/by-sa/4.0/.
+
+**Open question — ShareAlike scope (unresolved):** the model card licenses
+the model and dictionary under CC BY-SA 4.0 without stating how far
+ShareAlike reaches for derived artifacts. Whether the converted blobs above
+(`latte_charclass.bin.gz`, `latte_lex.bin.gz`, `latte_weights.bin.gz`) and
+the Rust reimplementation in `latte.rs` must themselves carry a ShareAlike
+licence is unresolved. Resolve with upstream or by the owner before
+commercial reliance, exactly as with the GPL paragraph above. This notice
+records the open question only; it makes no legal conclusion and changes
+nothing about this project's own MIT licence.
 
 ## Unidentified GPL-3 file in the TLTK wheel (open question)
 
