@@ -1,6 +1,6 @@
 //! `tltk-web` — browser WebAssembly glue crate for `tltk-core`.
 //!
-//! Provides `Tltk`, a persistent session wrapper exposed to JavaScript via `wasm-bindgen`.
+//! Provides `Tltk`, a model-backed wrapper that creates a fresh session for each request.
 //!
 //! # JS API
 //!
@@ -25,7 +25,6 @@ use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
 pub struct Tltk {
-    sess: tltk_core::Session<'static>,
     inner: tltk_core::Tltk,
 }
 
@@ -118,19 +117,7 @@ impl Tltk {
         let models =
             tltk_core::model::Models::try_from_blobs(&blobs).map_err(|e| JsError::new(&e))?;
         let inner = tltk_core::Tltk::new(models);
-        let sess = unsafe {
-            let models_ref: &'static tltk_core::model::Models = &*(&*inner.models as *const _);
-            tltk_core::Session {
-                m: models_ref,
-                total_word: models_ref.sylseg.total_word as i64,
-                total_lex: models_ref.sylseg.total_lex as i64,
-                bicount_ov: HashMap::new(),
-                count_ov: HashMap::new(),
-                colloc_bumped: std::collections::HashSet::new(),
-                pronun: HashMap::new(),
-            }
-        };
-        Ok(Tltk { sess, inner })
+        Ok(Tltk { inner })
     }
 
     /// Attach tier-2 model blobs (edu.bin.gz, w2v.bin.gz, and ner.bin.gz if given).
@@ -143,7 +130,6 @@ impl Tltk {
         let models = std::sync::Arc::get_mut(&mut self.inner.models)
             .ok_or_else(|| JsError::new("failed to obtain mutable reference to models"))?;
         models.attach_blobs(&blobs).map_err(|e| JsError::new(&e))?;
-        self.sess.m = unsafe { &*(models as *const _) };
         Ok(())
     }
 
@@ -151,7 +137,8 @@ impl Tltk {
     ///
     /// Mirrors `tltk_core::Session::process` with identical error strings.
     pub fn process(&mut self, function: &str, text: &str, cutoff: &str) -> Result<String, JsError> {
-        self.sess
+        self.inner
+            .session()
             .process(function, text, cutoff)
             .map_err(|e| JsError::new(&e.0))
     }
