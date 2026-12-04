@@ -220,6 +220,7 @@ for (const c of corpusCases) {
   try {
     const got = tltk.process(c.function, c.text, cutoff);
     let match;
+    let unsupportedMode = null;
     if (g.compare === 'json-f64-1e-4') {
       // Tolerant grading per the golden row's documented compare mode; an
       // unparseable side is a mismatch.
@@ -229,16 +230,28 @@ for (const c of corpusCases) {
         exp.error === undefined &&
         act.error === undefined &&
         jsonF64Within1e4(exp.value, act.value);
-    } else {
+    } else if (g.compare === '') {
       match = got === g.expected;
+    } else {
+      // Fail closed: an unknown compare mode must never fall back to the
+      // strict compare (which could pass rows whose documented grading is
+      // not implemented here).
+      unsupportedMode = g.compare;
+      match = false;
     }
     if (match) {
       pass += 1;
     } else {
       fail += 1;
-      console.log(`MISMATCH(function=${c.function} text=${JSON.stringify(c.text)}):`);
-      console.log(`  expected: ${JSON.stringify(g.expected)}`);
-      console.log(`  got     : ${JSON.stringify(got)}`);
+      if (unsupportedMode !== null) {
+        console.log(
+          `MISMATCH(function=${c.function} text=${JSON.stringify(c.text)}): unsupported golden compare mode ${JSON.stringify(unsupportedMode)} — extend node_parity.mjs or fix the golden`,
+        );
+      } else {
+        console.log(`MISMATCH(function=${c.function} text=${JSON.stringify(c.text)}):`);
+        console.log(`  expected: ${JSON.stringify(g.expected)}`);
+        console.log(`  got     : ${JSON.stringify(got)}`);
+      }
     }
   } catch (err) {
     fail += 1;
